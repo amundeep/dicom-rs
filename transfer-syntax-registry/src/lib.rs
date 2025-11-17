@@ -44,6 +44,8 @@
 //! This allows applications to add support for unknown or proprietary transfer syntaxes
 //! encountered at runtime.
 //!
+//! ### Basic Usage
+//!
 //! ```rust
 //! # #[cfg(feature = "dynamic-registry")]
 //! # {
@@ -68,8 +70,34 @@
 //! # }
 //! ```
 //!
-//! The dynamic registry maintains full backward compatibility with existing code
-//! and follows the same replacement rules as the static registry.
+//! ### When to Use Dynamic Registration
+//!
+//! Dynamic registration is particularly useful in scenarios where:
+//!
+//! - **Unknown Transfer Syntaxes**: Your application encounters DICOM files with transfer syntaxes
+//!   not known at compile time, such as proprietary or vendor-specific formats.
+//! - **Plugin Architectures**: You're building a system where transfer syntax support can be
+//!   extended through plugins or modules loaded at runtime.
+//! - **Legacy System Integration**: You need to handle older or non-standard DICOM implementations
+//!   that use custom transfer syntaxes.
+//! - **Research and Development**: You're experimenting with new compression algorithms or
+//!   transfer syntax variations.
+//!
+//! ### Thread Safety and Performance
+//!
+//! The dynamic registry is fully thread-safe and can be accessed concurrently from multiple threads.
+//! Registration operations use exclusive locking, while lookup operations allow concurrent reads.
+//! When the `dynamic-registry` feature is disabled, there is zero performance overhead compared
+//! to the static registry.
+//!
+//! ### Replacement Rules
+//!
+//! The dynamic registry follows the same replacement rules as the static registry:
+//! - A transfer syntax can be replaced if the new one provides more functionality
+//! - Dataset-only transfer syntaxes can be replaced by ones with codec support
+//! - Encapsulated pixel data stubs can be replaced by implementations with actual codecs
+//! - Transfer syntaxes with equal or less functionality will not replace existing ones
+//!
 //! When the feature is disabled, registration functions return clear error messages
 //! indicating that the feature is not available.
 //!
@@ -82,6 +110,30 @@
 //! - [`is_transfer_syntax_registered`] - Check if a transfer syntax is registered
 //! - [`get_transfer_syntax_count`] - Get the total count of registered transfer syntaxes
 //! - [`list_transfer_syntax_uids`] - List all registered transfer syntax UIDs
+//!
+//! ### Example: Registering Transfer Syntax Stubs
+//!
+//! ```rust
+//! # #[cfg(feature = "dynamic-registry")]
+//! # {
+//! use dicom_transfer_syntax_registry::{
+//!     register_dataset_transfer_syntax_stub,
+//!     register_encapsulated_transfer_syntax_stub
+//! };
+//!
+//! // Register a dataset-only transfer syntax stub
+//! register_dataset_transfer_syntax_stub(
+//!     "1.2.3.4.5.6.7.8.9.1",
+//!     "Custom Dataset Transfer Syntax"
+//! ).expect("Failed to register dataset transfer syntax");
+//!
+//! // Register an encapsulated pixel data transfer syntax stub
+//! register_encapsulated_transfer_syntax_stub(
+//!     "1.2.3.4.5.6.7.8.9.2",
+//!     "Custom Image Compression Format"
+//! ).expect("Failed to register encapsulated transfer syntax");
+//! # }
+//! ```
 //!
 //! This registry is intended to be used in the development of higher level APIs,
 //! which should learn to negotiate and resolve the expected
